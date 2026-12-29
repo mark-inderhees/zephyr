@@ -50,6 +50,7 @@ SECTION_FUNC(reset, __reset)
 	sr s1, 8(sp)
 	mv s0, sp
 
+	mv a0, sp
 	call z_tls_data_size_asm
 	beqz a0, tls_skip\@
 	mv s1, a0

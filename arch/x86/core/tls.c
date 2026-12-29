@@ -11,6 +11,8 @@
 
 size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 {
+	char *stack_top = stack_ptr;
+
 	/*
 	 * TLS area for x86 and x86_64 has the data/bss first,
 	 * then a pointer pointing to itself. The address to
@@ -27,6 +29,7 @@ size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 	 * the pointer to the TLS area at top of stack.
 	 */
 	stack_ptr -= sizeof(uintptr_t);
+	stack_ptr = z_tls_align_down(stack_ptr);
 	self_ptr = (void *)stack_ptr;
 	*self_ptr = POINTER_TO_UINT(stack_ptr);
 
@@ -40,5 +43,5 @@ size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 	stack_ptr -= z_tls_data_size();
 	z_tls_copy(stack_ptr);
 
-	return (z_tls_data_size() + sizeof(uintptr_t));
+	return stack_top - stack_ptr;
 }

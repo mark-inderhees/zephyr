@@ -1,7 +1,17 @@
+common:
+  extra_args:
+    - platform:qemu_cortex_m3:EXTRA_CFLAGS=-DTEST_TLS_ALIGNMENT=32
+    - platform:qemu_cortex_a53:EXTRA_CFLAGS=-DTEST_TLS_ALIGNMENT=32
+    - platform:qemu_riscv32:EXTRA_CFLAGS=-DTEST_TLS_ALIGNMENT=32
+    - platform:qemu_riscv64:EXTRA_CFLAGS=-DTEST_TLS_ALIGNMENT=32
+    - platform:qemu_x86:EXTRA_CFLAGS=-DTEST_TLS_ALIGNMENT=32
+    - platform:qemu_xtensa/dc233c:EXTRA_CFLAGS=-DTEST_TLS_ALIGNMENT=32
+
 tests:
   kernel.threads.tls:
     integration_platforms:
       - qemu_x86
+      - qemu_xtensa/dc233c
     tags:
       - kernel
       - threads

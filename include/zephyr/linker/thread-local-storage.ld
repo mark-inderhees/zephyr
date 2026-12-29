@@ -26,7 +26,7 @@
 #if defined(CONFIG_STACK_CANARIES_TLS_PREPEND)
         PROVIDE(__stack_chk_start = ADDR(stack_chk));
 	PROVIDE(__stack_chk_align = ALIGNOF(stack_chk));
-	PROVIDE(__stack_chk_size = (SIZEOF(stack_chk) + __stack_chk_align - 1) & ~(__stack_chk_align - 1));
+	PROVIDE(__stack_chk_size = SIZEOF(stack_chk));
 	PROVIDE(__stack_chk_end = __stack_chk_start + __stack_chk_size);
 #endif /* CONFIG_STACK_CANARIES_TLS_PREPEND */
 
@@ -38,21 +38,23 @@
 	 */
 	PROVIDE(__tdata_start = ADDR(tdata));
 	PROVIDE(__tdata_align = ALIGNOF(tdata));
-	PROVIDE(__tdata_size = (SIZEOF(tdata) + __tdata_align - 1) & ~(__tdata_align - 1));
+	PROVIDE(__tdata_size = SIZEOF(tdata));
 	PROVIDE(__tdata_end = __tdata_start + __tdata_size);
 
 	PROVIDE(__tbss_align = ALIGNOF(tbss));
 	PROVIDE(__tbss_start = ADDR(tbss));
-	PROVIDE(__tbss_size = (SIZEOF(tbss) + __tbss_align - 1) & ~(__tbss_align - 1));
+	PROVIDE(__tbss_size = SIZEOF(tbss));
 	PROVIDE(__tbss_end = __tbss_start + __tbss_size);
 
 #if defined(CONFIG_STACK_CANARIES_TLS_PREPEND)
 	PROVIDE(__tls_start = __stack_chk_start);
-	PROVIDE(__tls_size = __tbss_end - __stack_chk_start);
+	PROVIDE(__tls_align = MAX(__stack_chk_align, MAX(__tdata_align, __tbss_align)));
 #else
-	PROVIDE(__tls_start = __tdata_start);
-	PROVIDE(__tls_size = __tbss_end - __tdata_start);
+	PROVIDE(__tls_start = SIZEOF(tdata) ? ADDR(tdata) : ADDR(tbss));
+	PROVIDE(__tls_align = MAX(__tdata_align, __tbss_align));
 #endif /* CONFIG_STACK_CANARIES_TLS_PREPEND */
-	PROVIDE(__tls_end = __tbss_end);
+	/* Preserve the section offsets. Only the complete TLS block needs tail padding. */
+	PROVIDE(__tls_size = ALIGN(__tbss_end - __tls_start, __tls_align));
+	PROVIDE(__tls_end = __tls_start + __tls_size);
 
 #endif /* CONFIG_THREAD_LOCAL_STORAGE */

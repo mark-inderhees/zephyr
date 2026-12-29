@@ -10,6 +10,9 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/sys/byteorder.h>
+#ifdef CONFIG_THREAD_LOCAL_STORAGE
+#include <kernel_tls.h>
+#endif
 
 LOG_MODULE_REGISTER(elf, CONFIG_LLEXT_LOG_LEVEL);
 
@@ -66,12 +69,12 @@ LOG_MODULE_REGISTER(elf, CONFIG_LLEXT_LOG_LEVEL);
 #define R_AARCH64_TLSLE_ADD_TPREL_HI12    549 /* 0x225 */
 #define R_AARCH64_TLSLE_ADD_TPREL_LO12_NC 551 /* 0x227 */
 
-/*
- * Variant-I TLS: tpidr_el0 points at a two-pointer TCB, with the thread's
- * TLS block immediately after it. Mirrors arch_tls_stack_setup() in
- * arch/arm64/core/tls.c (stack_ptr -= sizeof(uintptr_t) * 2).
- */
+/* Local-exec relocations use the loading thread's TLS layout. */
+#ifdef CONFIG_THREAD_LOCAL_STORAGE
+#define AARCH64_TLS_TCB_SIZE z_tls_data_offset()
+#else
 #define AARCH64_TLS_TCB_SIZE (sizeof(uintptr_t) * 2)
+#endif
 
 /*
  * R_AARCH64_TLSLE_ADD_TPREL_HI12 encodes TPREL(S+A) >> 12 in a 12-bit unsigned

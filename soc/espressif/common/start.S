@@ -76,6 +76,7 @@ aa_loop:
 
 #ifdef CONFIG_THREAD_LOCAL_STORAGE
 	/* Reserve a zeroed boot TLS area on the stack and point tp at it. */
+	mv a0, sp
 	call z_tls_data_size_asm
 	sub sp, sp, a0
 	mv tp, sp

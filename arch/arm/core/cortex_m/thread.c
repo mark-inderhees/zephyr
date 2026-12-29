@@ -711,6 +711,7 @@ FUNC_NORETURN void z_arm_switch_to_main_no_multithreading(k_thread_entry_t main_
 	tls_size = arch_tls_stack_setup(NULL, psp);
 	psp -= tls_size;
 	z_arm_tls_ptr = POINTER_TO_UINT(psp);
+	psp = UINT_TO_POINTER(ROUND_DOWN(psp, ARCH_STACK_PTR_ALIGN));
 #endif
 
 #if defined(CONFIG_BUILTIN_STACK_GUARD)

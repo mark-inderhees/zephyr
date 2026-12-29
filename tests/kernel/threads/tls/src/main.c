@@ -38,6 +38,7 @@ enum test_result {
 	/* If data/bss is changed by other threads */
 	ERR_DATA_CHANGED_BY_OTHERS,
 	ERR_BSS_CHANGED_BY_OTHERS,
+	ERR_BAD_ALIGNMENT,
 
 	TEST_NOT_STARTED,
 };
@@ -60,6 +61,9 @@ ZTEST_DMEM static bool tls_domain_ready = true;
 /* Thread data with initialized values */
 static uint8_t Z_THREAD_LOCAL thread_data8 = STATIC_DATA8;
 static uint32_t Z_THREAD_LOCAL thread_data32 = STATIC_DATA32;
+#ifdef TEST_TLS_ALIGNMENT
+__aligned(TEST_TLS_ALIGNMENT)
+#endif
 static uint64_t Z_THREAD_LOCAL thread_data64 = STATIC_DATA64;
 
 /* Zeroed thread data */
@@ -103,6 +107,15 @@ static void tls_thread_entry(void *p1, void *p2, void *p3)
 		tls_result[idx] = ERR_BSS_NOT_ZERO;
 		goto out;
 	}
+
+#ifdef TEST_TLS_ALIGNMENT
+	volatile uintptr_t addr = POINTER_TO_UINT(&thread_data64);
+
+	if (!IS_ALIGNED(addr, TEST_TLS_ALIGNMENT)) {
+		tls_result[idx] = ERR_BAD_ALIGNMENT;
+		goto out;
+	}
+#endif
 
 	/* Set thread data and see if they remain unchanged */
 	thread_data8 = STATIC_DATA8 + idx;

@@ -12,6 +12,8 @@
 
 size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 {
+	char *stack_top = stack_ptr;
+
 	/*
 	 * TLS area for ARM has some data fields following by
 	 * thread data and bss. These fields are supposed to be
@@ -27,10 +29,11 @@ size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 	 * setup the TLS data/bss area first.
 	 */
 	stack_ptr -= z_tls_data_size();
+	stack_ptr = z_tls_align_down(stack_ptr);
 	z_tls_copy(stack_ptr);
 
 	/* Skip two pointers due to toolchain */
-	stack_ptr -= sizeof(uintptr_t) * 2;
+	stack_ptr -= z_tls_data_offset();
 
 	/*
 	 * Set thread TLS pointer which is used in
@@ -38,5 +41,5 @@ size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 	 */
 	new_thread->tls = POINTER_TO_UINT(stack_ptr);
 
-	return (z_tls_data_size() + (sizeof(uintptr_t) * 2));
+	return stack_top - stack_ptr;
 }

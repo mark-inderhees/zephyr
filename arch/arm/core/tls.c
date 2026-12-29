@@ -22,6 +22,8 @@ K_APP_DMEM(z_libc_partition) uintptr_t z_arm_tls_ptr;
 
 size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 {
+	char *stack_top = stack_ptr;
+
 	/*
 	 * TLS area for ARM has some data fields following by
 	 * thread data and bss. These fields are supposed to be
@@ -37,13 +39,12 @@ size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 	 * setup the TLS data/bss area first.
 	 */
 	stack_ptr -= z_tls_data_size();
+	stack_ptr = z_tls_align_down(stack_ptr);
 	z_tls_copy(stack_ptr);
 
-	size_t toolchain_tls_size = 0;
 #ifndef __IAR_SYSTEMS_ICC__
 	/* Skip two pointers due to toolchain */
-	toolchain_tls_size = sizeof(uintptr_t) * 2;
-	stack_ptr -= toolchain_tls_size;
+	stack_ptr -= z_tls_data_offset();
 #endif
 
 #if defined(CONFIG_MULTITHREADING)
@@ -56,5 +57,5 @@ size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 	ARG_UNUSED(new_thread);
 #endif /* CONFIG_MULTITHREADING */
 
-	return (z_tls_data_size() + toolchain_tls_size);
+	return stack_top - stack_ptr;
 }

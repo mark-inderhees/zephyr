@@ -17,25 +17,31 @@
 
 size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 {
+	char *stack_top = stack_ptr;
+
 	/*
-	 * TLS area has some data fields following by
+	 * TLS area has some data fields followed by
 	 * thread data and bss. These fields are supposed to be
 	 * used by toolchain and OS TLS code to aid in locating
 	 * the TLS data/bss. Zephyr currently has no use for
 	 * this so we can simply skip these. However, since GCC
 	 * is generating code assuming these fields are there,
 	 * we simply skip them when setting the TLS pointer.
+	 * The linker rounds the space for these two pointers up
+	 * to the TLS alignment.
 	 */
 
 	/*
 	 * Since we are populating things backwards,
-	 * setup the TLS data/bss area first.
+	 * set up the TLS data/bss area first. The stack pointer
+	 * may have weaker alignment than the TLS data requires.
 	 */
 	stack_ptr -= z_tls_data_size();
+	stack_ptr = z_tls_align_down(stack_ptr);
 	z_tls_copy(stack_ptr);
 
 	/* Skip two pointers due to toolchain */
-	stack_ptr -= sizeof(uintptr_t) * 2;
+	stack_ptr -= z_tls_data_offset();
 
 	/*
 	 * Set thread TLS pointer which is used in
@@ -43,7 +49,7 @@ size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 	 */
 	new_thread->tls = POINTER_TO_UINT(stack_ptr);
 
-	return (z_tls_data_size() + (sizeof(uintptr_t) * 2));
+	return stack_top - stack_ptr;
 }
 
 #elif defined(CONFIG_XTENSA_EMULATED_TLS)

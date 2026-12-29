@@ -11,15 +11,17 @@
 #include <zephyr/app_memory/app_memdomain.h>
 #include <zephyr/sys/util.h>
 
-static inline FUNC_NO_STACK_PROTECTOR size_t z_tls_data_size_aligned(void)
+static inline FUNC_NO_STACK_PROTECTOR size_t z_tls_data_size_aligned(char *stack_ptr)
 {
-	return ROUND_UP(z_tls_data_size(), ARCH_STACK_PTR_ALIGN);
+	char *base = z_tls_align_down(stack_ptr - z_tls_data_size());
+
+	return ROUND_UP(stack_ptr - base, ARCH_STACK_PTR_ALIGN);
 }
 
-/* Non-inline wrapper for z_tls_data_size(), required for calling from assembly. */
-size_t FUNC_NO_STACK_PROTECTOR z_tls_data_size_asm(void)
+/* Include any padding needed at the top of the boot stack. */
+size_t FUNC_NO_STACK_PROTECTOR z_tls_data_size_asm(char *stack_ptr)
 {
-	return z_tls_data_size_aligned();
+	return z_tls_data_size_aligned(stack_ptr);
 }
 
 size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
@@ -32,7 +34,9 @@ size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 	 * Since we are populating things backwards, setup the TLS data/bss
 	 * area first.
 	 */
-	stack_ptr -= z_tls_data_size_aligned();
+	size_t tls_size = z_tls_data_size_aligned(stack_ptr);
+
+	stack_ptr -= tls_size;
 	z_tls_copy(stack_ptr);
 
 	/*
@@ -41,7 +45,7 @@ size_t arch_tls_stack_setup(struct k_thread *new_thread, char *stack_ptr)
 	 */
 	new_thread->tls = POINTER_TO_UINT(stack_ptr);
 
-	return z_tls_data_size();
+	return tls_size;
 }
 
 void FUNC_NO_STACK_PROTECTOR arch_riscv_early_tls_stack_update(char *stack_ptr, size_t tls_size)
